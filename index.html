@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARCHIVE LAUNCHER</title>
+<style>
+  :root{
+    --ink:#11110d;
+    --paper:#e8e4d8;
+    --paper-2:#dcd7c7;
+    --line:#2b2b22;
+    --amber:#c9621f;
+    --amber-soft:#e0a872;
+    --green:#3f6b4a;
+    --muted:#6f6a59;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"SF Mono",ui-monospace,"Cascadia Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    line-height:1.5;
+    min-height:100vh;
+    background-image:
+      repeating-linear-gradient(0deg,transparent 0 38px,rgba(43,43,34,.05) 38px 39px);
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:32px 20px 72px}
+
+  /* header */
+  .masthead{
+    border:2px solid var(--line);
+    background:var(--paper-2);
+    padding:18px 20px;
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .topline{display:flex;justify-content:space-between;align-items:baseline;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .title{
+    font-size:clamp(30px,8vw,52px);
+    font-weight:800;letter-spacing:.02em;line-height:.95;
+    text-transform:uppercase;
+  }
+  .title b{color:var(--amber)}
+  .sub{font-size:12px;color:var(--muted);max-width:48ch;letter-spacing:.02em}
+
+  /* input */
+  .console{
+    margin-top:20px;border:2px solid var(--line);background:var(--ink);
+    color:var(--paper);padding:16px;
+  }
+  .console label{
+    display:block;font-size:10px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--amber-soft);margin-bottom:8px;
+  }
+  .field{display:flex;gap:10px;flex-wrap:wrap}
+  .prompt{color:var(--green);align-self:center;font-size:14px;font-weight:700}
+  #url{
+    flex:1;min-width:200px;background:transparent;border:none;outline:none;
+    color:var(--paper);font:inherit;font-size:15px;
+    border-bottom:2px solid #444;padding:6px 2px;
+  }
+  #url::placeholder{color:#777}
+  #url:focus{border-bottom-color:var(--amber)}
+  .go{
+    background:var(--amber);color:var(--ink);border:none;cursor:pointer;
+    font:inherit;font-weight:800;font-size:13px;letter-spacing:.1em;
+    text-transform:uppercase;padding:10px 18px;
+    transition:transform .08s ease,filter .15s ease;
+  }
+  .go:hover{filter:brightness(1.08)}
+  .go:active{transform:translateY(2px)}
+  .err{color:#ef9b6b;font-size:12px;margin-top:10px;min-height:16px;letter-spacing:.02em}
+
+  /* results */
+  .results{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+  .reshead{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
+    border-bottom:1px dashed var(--line);padding-bottom:8px;
+  }
+  .copyall{
+    background:none;border:1px solid var(--line);color:var(--ink);cursor:pointer;
+    font:inherit;font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+    padding:5px 10px;
+  }
+  .copyall:hover{background:var(--line);color:var(--paper)}
+
+  .card{
+    border:2px solid var(--line);background:var(--paper-2);
+    display:grid;grid-template-columns:46px 1fr auto;align-items:stretch;
+    text-decoration:none;color:inherit;
+    transition:transform .1s ease,box-shadow .1s ease;
+  }
+  .card:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--line)}
+  .idx{
+    background:var(--ink);color:var(--amber-soft);
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:700;
+  }
+  .body{padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+  .name{font-size:15px;font-weight:800;letter-spacing:.02em}
+  .desc{font-size:11px;color:var(--muted);letter-spacing:.01em}
+  .link{font-size:11px;color:var(--green);overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;margin-top:2px}
+  .open{
+    display:flex;align-items:center;padding:0 16px;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    border-left:1px solid var(--line);color:var(--muted);
+  }
+  .card:hover .open{color:var(--amber)}
+
+  .empty{
+    border:2px dashed var(--line);padding:40px 20px;text-align:center;
+    color:var(--muted);font-size:12px;letter-spacing:.04em;
+  }
+  .empty span{display:block;font-size:36px;margin-bottom:8px;opacity:.4}
+
+  footer{
+    margin-top:40px;font-size:10px;color:var(--muted);
+    letter-spacing:.06em;line-height:1.7;border-top:1px solid var(--line);padding-top:14px;
+  }
+  footer b{color:var(--ink)}
+
+  @media(max-width:520px){
+    .card{grid-template-columns:40px 1fr}
+    .open{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="topline">
+      <span>SNAPSHOT DISPATCH</span>
+      <span id="clock">--:--:-- UTC</span>
+    </div>
+    <h1 class="title">ARCHIVE<br><b>LAUNCHER</b></h1>
+    <p class="sub">URL 하나로 아카이브·캐시·리더 서비스 진입로를 한꺼번에 발급합니다. 카드를 누르면 해당 스냅샷이 새 탭에서 열립니다.</p>
+  </header>
+
+  <section class="console">
+    <label for="url">// 대상 URL 입력</label>
+    <div class="field">
+      <span class="prompt">&gt;</span>
+      <input id="url" type="text" placeholder="https://example.com/article" autocomplete="off" spellcheck="false">
+      <button class="go" id="go">발급</button>
+    </div>
+    <div class="err" id="err"></div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="empty"><span>▭</span>아직 발급된 진입로가 없습니다. URL을 입력하고 발급을 누르세요.</div>
+  </section>
+
+  <footer>
+    <b>참고</b> — 소프트 페이월(미터·쿠키 제한)은 대체로 통과되지만, 인증이 필요한 하드 페이월은 어떤 서비스로도 우회되지 않습니다.<br>
+    각 카드는 외부 서비스로의 직행 링크일 뿐이며, 이 페이지는 어떤 데이터도 수집·저장하지 않습니다.
+  </footer>
+</div>
+
+<script>
+(function(){
+  var SERVICES = [
+    {name:"archive.today",  desc:"robots.txt 무시 · 최신 스냅샷 우선",      build:function(u){return "https://archive.ph/newest/"+u;}},
+    {name:"archive.today (저장)", desc:"스냅샷이 없으면 새로 생성 요청",      build:function(u){return "https://archive.ph/?run=1&url="+encodeURIComponent(u);}}
+  ];
+
+  var urlEl = document.getElementById("url");
+  var errEl = document.getElementById("err");
+  var resEl = document.getElementById("results");
+  var goBtn = document.getElementById("go");
+
+  function normalize(raw){
+    var v = raw.trim();
+    if(!v) return null;
+    if(!/^https?:\/\//i.test(v)) v = "https://"+v;
+    try{ var t = new URL(v); if(!t.hostname.includes(".")) return null; return t.href; }
+    catch(e){ return null; }
+  }
+
+  function render(clean){
+    resEl.innerHTML = "";
+    var head = document.createElement("div");
+    head.className = "reshead";
+    var host = "";
+    try{ host = new URL(clean).hostname.replace(/^www\./,""); }catch(e){}
+    head.innerHTML = '<span>진입로 '+SERVICES.length+'건 · '+host+'</span>';
+    var cab = document.createElement("button");
+    cab.className = "copyall"; cab.textContent = "원본 복사";
+    cab.onclick = function(){ copy(clean, cab, "복사됨"); };
+    head.appendChild(cab);
+    resEl.appendChild(head);
+
+    SERVICES.forEach(function(s,i){
+      var link = s.build(clean);
+      var a = document.createElement("a");
+      a.className = "card"; a.href = link; a.target = "_blank"; a.rel = "noopener";
+      a.innerHTML =
+        '<div class="idx">'+String(i+1).padStart(2,"0")+'</div>'+
+        '<div class="body">'+
+          '<div class="name">'+s.name+'</div>'+
+          '<div class="desc">'+s.desc+'</div>'+
+          '<div class="link">'+link+'</div>'+
+        '</div>'+
+        '<div class="open">OPEN ↗</div>';
+      resEl.appendChild(a);
+    });
+  }
+
+  function copy(text, btn, ok){
+    var done = function(){ var t=btn.textContent; btn.textContent=ok; setTimeout(function(){btn.textContent=t;},1200); };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallback(text); done(); });
+    } else { fallback(text); done(); }
+  }
+  function fallback(text){
+    var ta=document.createElement("textarea"); ta.value=text;
+    ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
+    ta.select(); try{document.execCommand("copy");}catch(e){} document.body.removeChild(ta);
+  }
+
+  function run(){
+    var clean = normalize(urlEl.value);
+    if(!clean){ errEl.textContent = "올바른 URL이 아닙니다. 예: example.com/article"; return; }
+    errEl.textContent = "";
+    render(clean);
+  }
+
+  goBtn.addEventListener("click", run);
+  urlEl.addEventListener("keydown", function(e){ if(e.key==="Enter") run(); });
+
+  // clock
+  function tick(){
+    var d=new Date();
+    var p=function(n){return String(n).padStart(2,"0");};
+    document.getElementById("clock").textContent =
+      p(d.getUTCHours())+":"+p(d.getUTCMinutes())+":"+p(d.getUTCSeconds())+" UTC";
+  }
+  tick(); setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
